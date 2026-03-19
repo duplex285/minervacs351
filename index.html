@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deliberate Practice: Can One Check-in Change a Trajectory?</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-dragdata"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #ffffff;
+      color: #1a1a1a;
+      padding: 0;
+      line-height: 1.6;
+    }
+
+    /* --- McKinsey-style top bar --- */
+    .top-bar {
+      background: #003B5C;
+      padding: 0.6rem 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .top-bar-label {
+      color: rgba(255,255,255,0.7);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 500;
+    }
+
+    /* --- Hero section --- */
+    .hero {
+      background: #003B5C;
+      color: #fff;
+      padding: 3rem 3rem 2.5rem;
+    }
+    .hero h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      line-height: 1.2;
+    }
+    .hero p {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.8);
+      line-height: 1.7;
+    }
+
+    /* --- Main content --- */
+    .content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    /* --- Section headers --- */
+    .section-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: #003B5C;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .section-divider {
+      width: 40px;
+      height: 3px;
+      background: #003B5C;
+      margin-bottom: 1.5rem;
+    }
+
+    /* --- Context box --- */
+    .context-box {
+      background: #F7F9FB;
+      border-left: 3px solid #003B5C;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+      font-size: 0.85rem;
+      color: #4a4a4a;
+      line-height: 1.7;
+    }
+    .context-box strong { color: #003B5C; }
+
+    /* --- Model panel --- */
+    .model-panel {
+      background: #F7F9FB;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+    }
+    .model-equation {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 1.1rem;
+      text-align: center;
+      padding: 1rem;
+      background: #fff;
+      border: 1px solid #E5E9ED;
+      margin-bottom: 1.25rem;
+    }
+    .model-equation .y-var { color: #7C3AED; font-weight: 700; }
+    .model-equation .intercept-var { color: #B45309; font-weight: 700; }
+    .model-equation .slope-var { color: #003B5C; font-weight: 700; }
+    .model-equation .x-var { color: #059669; font-weight: 700; }
+    .model-equation .noise { color: #9CA3AF; font-style: italic; }
+
+    .var-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .var-item {
+      padding: 1rem 1.25rem;
+      background: #fff;
+      border: 1px solid #E5E9ED;
+      border-top: 3px solid #003B5C;
+    }
+    .var-item.x-item { border-top-color: #005F86; }
+    .var-item-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: #003B5C;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+    .var-item.x-item .var-item-label { color: #005F86; }
+    .var-item-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1a1a1a;
+      margin-bottom: 0.2rem;
+    }
+    .var-item-desc {
+      font-size: 0.8rem;
+      color: #6B7280;
+      line-height: 1.5;
+    }
+
+    .point-note {
+      background: #fff;
+      border: 1px solid #E5E9ED;
+      padding: 0.85rem 1.25rem;
+      font-size: 0.8rem;
+      color: #4a4a4a;
+      line-height: 1.6;
+    }
+    .point-note strong { color: #1a1a1a; }
+
+    /* --- Drag hint --- */
+    .drag-hint {
+      text-align: center;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #003B5C;
+      font-weight: 500;
+      padding: 0.75rem;
+      background: rgba(0, 59, 92, 0.04);
+      border: 1px solid rgba(0, 59, 92, 0.1);
+      margin-bottom: 2rem;
+    }
+
+    /* --- Charts --- */
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .chart-card {
+      background: #fff;
+      border: 1px solid #E5E9ED;
+      padding: 1.5rem;
+    }
+    .chart-card h3 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 0.25rem;
+    }
+    .chart-subtitle {
+      font-size: 0.7rem;
+      color: #9CA3AF;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+    canvas { max-height: 380px; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    .live-stats {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #F0F0F0;
+    }
+    .stat {}
+    .stat .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9CA3AF;
+      font-weight: 500;
+      margin-bottom: 0.15rem;
+    }
+    .stat .stat-value {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #1a1a1a;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat .stat-value.positive { color: #059669; }
+    .stat .stat-value.negative { color: #DC2626; }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    button {
+      background: #003B5C;
+      color: #fff;
+      border: none;
+      padding: 0.45rem 1.1rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #005F86; }
+
+    /* --- Results panel --- */
+    .result-panel {
+      border: 1px solid #E5E9ED;
+      border-top: 3px solid #003B5C;
+      padding: 1.5rem 2rem;
+      margin-top: 0.5rem;
+    }
+    .result-panel strong { color: #003B5C; }
+    .result-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 1.25rem;
+    }
+    .result-col-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9CA3AF;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+    .result-equation {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 0.95rem;
+      background: #F7F9FB;
+      border: 1px solid #E5E9ED;
+      padding: 0.5rem 0.75rem;
+      display: inline-block;
+      margin-bottom: 0.5rem;
+    }
+    .result-code {
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.75rem;
+      background: #F7F9FB;
+      padding: 0.3rem 0.6rem;
+      border: 1px solid #E5E9ED;
+      color: #4a4a4a;
+    }
+    .result-finding {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 0.75rem;
+    }
+    .result-insight {
+      font-size: 0.8rem;
+      color: #4a4a4a;
+      line-height: 1.7;
+      padding-top: 0.75rem;
+      border-top: 1px solid #F0F0F0;
+    }
+    .result-insight strong { color: #1a1a1a; font-weight: 600; }
+
+    /* --- Footer --- */
+    .footer {
+      background: #F7F9FB;
+      border-top: 1px solid #E5E9ED;
+      padding: 1.25rem 3rem;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: #9CA3AF;
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 860px) {
+      .hero, .content, .top-bar, .footer { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .charts, .var-row, .result-columns { grid-template-columns: 1fr; }
+      .chart-card { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <span class="top-bar-label">CS 351 Assignment 1</span>
+    <span class="top-bar-label">Interactive Exhibit</span>
+  </div>
+
+  <div class="hero">
+    <h1>Deliberate Practice: Can One Check-in Change a Trajectory?</h1>
+    <p>An athlete completes four weekly check-ins. Each measures how far their Belonging Satisfaction and Frustration have moved from baseline. A single fifth check-in carries enough leverage to reverse the trend. Drag any point to explore why.</p>
+  </div>
+
+  <div class="content">
+
+    <div class="context-box">
+      <strong>How the ABC Assessment works.</strong>
+      At the start of the season, the athlete completes a full 24-item baseline covering three domains (Ambition, Belonging, Craft), each split into Satisfaction and Frustration. Weekly check-ins track how those scores change. What matters is the <strong>variance from baseline</strong>: how much has frustration risen, how much has satisfaction dropped, and how fast. That variance signals the probability of burnout. If the trajectory shifts far enough, the athlete may need a new full assessment. This exhibit focuses on the Belonging domain.
+    </div>
+
+    <div class="section-label">Exhibit 1</div>
+    <div class="section-title">The Regression Model</div>
+    <div class="section-divider"></div>
+
+    <div class="model-panel">
+      <div class="model-equation">
+        <span class="y-var">Belonging Satisfaction</span>
+        =
+        <span class="intercept-var">Intercept</span>
+        +
+        <span class="slope-var">Slope</span>
+        &times;
+        <span class="x-var">Belonging Frustration</span>
+        +
+        <span class="noise">noise</span>
+      </div>
+      <div class="var-row">
+        <div class="var-item">
+          <div class="var-item-label">Y (Outcome)</div>
+          <div class="var-item-name">Belonging Satisfaction (0-10)</div>
+          <div class="var-item-desc">Average of 4 questions per check-in: Does this athlete feel genuinely connected, supported, and able to be themselves?</div>
+        </div>
+        <div class="var-item x-item">
+          <div class="var-item-label">X (Predictor)</div>
+          <div class="var-item-name">Belonging Frustration (0-10)</div>
+          <div class="var-item-desc">Average of 4 questions per check-in: Does this athlete feel they must perform a version of themselves to fit in?</div>
+        </div>
+      </div>
+      <div class="point-note">
+        <strong>What each point represents.</strong> At every check-in, the athlete answers 8 questions: 4 about belonging satisfaction and 4 about belonging frustration. Each set of 4 responses is averaged into a single score (0-10). The frustration average places the point on the X axis, the satisfaction average on the Y axis.
+      </div>
+    </div>
+
+    <div class="drag-hint">
+      Drag any point to see how the regression updates in real time
+    </div>
+
+    <div class="section-label">Exhibit 2</div>
+    <div class="section-title">Four Check-ins vs. Five Check-ins</div>
+    <div class="section-divider"></div>
+
+    <div class="charts">
+      <div class="chart-card">
+        <h3>4 Check-ins</h3>
+        <div class="chart-subtitle">Negative slope (expected trajectory)</div>
+        <canvas id="chart1"></canvas>
+        <div class="live-stats" id="stats1"></div>
+        <div class="btn-row">
+          <button onclick="resetChart1()">Reset</button>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>5 Check-ins</h3>
+        <div class="chart-subtitle">Slope flipped by Check-in 5</div>
+        <canvas id="chart2"></canvas>
+        <div class="live-stats" id="stats2"></div>
+        <div class="btn-row">
+          <button onclick="resetChart2()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Exhibit 3</div>
+    <div class="section-title">Regression Results</div>
+    <div class="section-divider"></div>
+
+    <div id="results"></div>
+
+  </div>
+
+  <div class="footer">
+    <span>ABC Assessment Simulation</span>
+    <span>Self-Determination Theory</span>
+  </div>
+
+<script>
+  // ---- OLS regression ----
+  function ols(points) {
+    const n = points.length;
+    if (n < 2) return { slope: 0, intercept: 0 };
+    const mx = points.reduce((s, p) => s + p.x, 0) / n;
+    const my = points.reduce((s, p) => s + p.y, 0) / n;
+    let num = 0, den = 0;
+    for (const p of points) {
+      num += (p.x - mx) * (p.y - my);
+      den += (p.x - mx) * (p.x - mx);
+    }
+    if (den === 0) return { slope: 0, intercept: my };
+    const slope = num / den;
+    const intercept = my - slope * mx;
+    return { slope, intercept };
+  }
+
+  // ---- Render stats below chart ----
+  function renderStats(containerId, reg) {
+    const slopeClass = reg.slope >= 0 ? 'positive' : 'negative';
+    const slopeSign = reg.slope >= 0 ? '+' : '';
+    document.getElementById(containerId).innerHTML = `
+      <div class="stat">
+        <div class="stat-label">Intercept</div>
+        <div class="stat-value">${reg.intercept.toFixed(2)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Slope</div>
+        <div class="stat-value ${slopeClass}">${slopeSign}${reg.slope.toFixed(3)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Interpretation</div>
+        <div class="stat-value" style="font-size:0.75rem; font-weight:400; color:#4a4a4a;">
+          Each +1 Belonging Frustration ${reg.slope >= 0 ? 'adds' : 'subtracts'} ${Math.abs(reg.slope).toFixed(2)} Belonging Satisfaction
+        </div>
+      </div>
+    `;
+  }
+
+  // ---- Update regression line on a chart ----
+  function updateRegLine(chart, regDatasetIndex, reg) {
+    const y0 = reg.intercept;
+    const y10 = reg.intercept + reg.slope * 10;
+    chart.data.datasets[regDatasetIndex].data = [{ x: 0, y: y0 }, { x: 10, y: y10 }];
+    const slopeSign = reg.slope >= 0 ? '+' : '';
+    chart.data.datasets[regDatasetIndex].label = `Regression (slope = ${slopeSign}${reg.slope.toFixed(3)})`;
+    chart.data.datasets[regDatasetIndex].borderColor = reg.slope >= 0 ? '#059669' : '#DC2626';
+    chart.update('none');
+  }
+
+  // ---- Initial check-in data ----
+  const checkinNames = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5'];
+  const colors4 = ['#003B5C', '#003B5C', '#003B5C', '#003B5C'];
+  const colors5 = ['#003B5C', '#003B5C', '#003B5C', '#003B5C', '#DC2626'];
+
+  function getInitial4() {
+    return [
+      { x: 2.5, y: 7.8 },
+      { x: 3.8, y: 6.5 },
+      { x: 5.2, y: 5.0 },
+      { x: 7.0, y: 3.2 }
+    ];
+  }
+
+  function getInitial5() {
+    const pts = getInitial4();
+    const x5 = 8.5;
+    const S4x  = pts.reduce((s, p) => s + p.x, 0);
+    const S4y  = pts.reduce((s, p) => s + p.y, 0);
+    const S4xy = pts.reduce((s, p) => s + p.x * p.y, 0);
+    const y5_zero = (S4x * S4y + x5 * S4y - 5 * S4xy) / (4 * x5 - S4x);
+    const y5 = Math.min(10, y5_zero + 1.5);
+    pts.push({ x: x5, y: y5 });
+    return pts;
+  }
+
+  let chart1, chart2;
+
+  function buildChart(canvasId, points, colors, statsId) {
+    const reg = ols(points);
+
+    const checkinDataset = {
+      label: 'Weekly Check-ins',
+      data: points.map(p => ({ x: p.x, y: p.y })),
+      backgroundColor: colors,
+      borderColor: colors.map(c => c === '#DC2626' ? '#B91C1C' : '#002A42'),
+      borderWidth: 2,
+      pointRadius: points.map((_, i) => colors[i] === '#DC2626' ? 12 : 9),
+      pointHoverRadius: points.map((_, i) => colors[i] === '#DC2626' ? 14 : 11),
+      pointStyle: 'circle',
+    };
+
+    const y0 = reg.intercept;
+    const y10 = reg.intercept + reg.slope * 10;
+    const slopeSign = reg.slope >= 0 ? '+' : '';
+    const regDataset = {
+      label: `Regression (slope = ${slopeSign}${reg.slope.toFixed(3)})`,
+      data: [{ x: 0, y: y0 }, { x: 10, y: y10 }],
+      type: 'line',
+      borderColor: reg.slope >= 0 ? '#059669' : '#DC2626',
+      borderWidth: 2,
+      borderDash: [6, 3],
+      pointRadius: 0,
+      pointHitRadius: 0,
+      fill: false,
+      dragData: false,
+    };
+
+    const canvas = document.getElementById(canvasId);
+    const chart = new Chart(canvas, {
+      type: 'scatter',
+      data: { datasets: [checkinDataset, regDataset] },
+      options: {
+        responsive: true,
+        animation: { duration: 0 },
+        scales: {
+          x: {
+            title: { display: true, text: 'Belonging Frustration (0-10)', font: { size: 11, weight: '600' }, color: '#6B7280' },
+            min: 0, max: 10, ticks: { stepSize: 2, color: '#9CA3AF', font: { size: 10 } }, grid: { color: '#F3F4F6' }
+          },
+          y: {
+            title: { display: true, text: 'Belonging Satisfaction (0-10)', font: { size: 11, weight: '600' }, color: '#6B7280' },
+            min: 0, max: 10, ticks: { stepSize: 2, color: '#9CA3AF', font: { size: 10 } }, grid: { color: '#F3F4F6' }
+          }
+        },
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 10, family: 'Inter' }, color: '#6B7280' } },
+          tooltip: {
+            backgroundColor: '#1a1a1a',
+            titleFont: { family: 'Inter', size: 11 },
+            bodyFont: { family: 'Inter', size: 11 },
+            padding: 10,
+            callbacks: {
+              label: function(ctx) {
+                if (ctx.datasetIndex === 0) {
+                  const i = ctx.dataIndex;
+                  return `${checkinNames[i]}: Frustration = ${ctx.parsed.x.toFixed(1)}, Satisfaction = ${ctx.parsed.y.toFixed(1)}`;
+                }
+                return '';
+              }
+            }
+          },
+          dragData: {
+            round: 1, showTooltip: true, dragX: true,
+            onDragStart: function(e, datasetIndex) { if (datasetIndex !== 0) return false; },
+            onDrag: function(e, datasetIndex, index, value) {
+              if (datasetIndex !== 0) return false;
+              value.x = Math.max(0, Math.min(10, value.x));
+              value.y = Math.max(0, Math.min(10, value.y));
+              return value;
+            },
+            onDragEnd: function(e, datasetIndex, index, value) {
+              if (datasetIndex !== 0) return;
+              const pts = chart.data.datasets[0].data;
+              const newReg = ols(pts);
+              updateRegLine(chart, 1, newReg);
+              renderStats(statsId, newReg);
+              updateResults();
+            }
+          }
+        }
+      }
+    });
+
+    renderStats(statsId, reg);
+    return chart;
+  }
+
+  // ---- Update the results panel ----
+  function updateResults() {
+    const pts1 = chart1.data.datasets[0].data;
+    const pts2 = chart2.data.datasets[0].data;
+    const reg1 = ols(pts1);
+    const reg2 = ols(pts2);
+
+    const flipped = (reg1.slope > 0 && reg2.slope < 0) || (reg1.slope < 0 && reg2.slope > 0);
+    const checkin5 = pts2[4];
+
+    const s1Class = reg1.slope >= 0 ? 'positive' : 'negative';
+    const s2Class = reg2.slope >= 0 ? 'positive' : 'negative';
+    const s1Sign = reg1.slope >= 0 ? '+' : '';
+    const s2Sign = reg2.slope >= 0 ? '+' : '';
+
+    document.getElementById('results').innerHTML = `
+      <div class="result-panel">
+        <div class="result-finding">
+          ${flipped
+            ? `Slope flipped: from <span class="${s1Class}">${s1Sign}${reg1.slope.toFixed(3)}</span> to <span class="${s2Class}">${s2Sign}${reg2.slope.toFixed(3)}</span>`
+            : `Slopes have the same sign. Drag Check-in 5 to flip it.`
+          }
+        </div>
+        <div class="result-columns">
+          <div>
+            <div class="result-col-label">4 check-in trajectory</div>
+            <div class="result-equation">
+              <span class="y-var">B-Sat</span> =
+              <span class="intercept-var">${reg1.intercept.toFixed(2)}</span>
+              ${s1Sign}<span class="${s1Class}">${reg1.slope.toFixed(3)}</span> &times;
+              <span class="x-var">B-Frust</span>
+            </div><br>
+            <span class="result-code">lm(b_sat ~ b_frust, data = checkins)</span>
+          </div>
+          <div>
+            <div class="result-col-label">5 check-in trajectory</div>
+            <div class="result-equation">
+              <span class="y-var">B-Sat</span> =
+              <span class="intercept-var">${reg2.intercept.toFixed(2)}</span>
+              ${s2Sign}<span class="${s2Class}">${reg2.slope.toFixed(3)}</span> &times;
+              <span class="x-var">B-Frust</span>
+            </div><br>
+            <span class="result-code">lm(b_sat ~ b_frust, data = checkins)</span>
+          </div>
+        </div>
+        <div class="result-insight">
+          <strong>Check-in 5 (Wk 5)</strong> reports B-Frustration = ${checkin5.x.toFixed(1)} and
+          B-Satisfaction = ${checkin5.y.toFixed(1)}.
+          ${flipped
+            ? ' A fifth check-in does not always flip the slope. If the athlete\'s week 5 scores follow the same pattern as weeks 1-4, the new point reinforces the existing trajectory. The slope flips only when the new check-in is an outlier: a score that departs far enough from the established pattern to carry disproportionate leverage. A reinforcing check-in increases confidence in the trajectory. A series of outlying check-ins signals that the baseline may no longer describe this athlete and a new full assessment is needed.'
+            : ' Try dragging Check-in 5 to a position with high frustration AND high satisfaction to see the slope flip.'
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  // ---- Reset functions ----
+  function resetChart1() {
+    const pts = getInitial4();
+    chart1.data.datasets[0].data = pts.map(p => ({ x: p.x, y: p.y }));
+    const reg = ols(pts);
+    updateRegLine(chart1, 1, reg);
+    renderStats('stats1', reg);
+    updateResults();
+  }
+
+  function resetChart2() {
+    const pts = getInitial5();
+    chart2.data.datasets[0].data = pts.map(p => ({ x: p.x, y: p.y }));
+    const reg = ols(pts);
+    updateRegLine(chart2, 1, reg);
+    renderStats('stats2', reg);
+    updateResults();
+  }
+
+  // ---- Initialize on load ----
+  window.addEventListener('DOMContentLoaded', function() {
+    chart1 = buildChart('chart1', getInitial4(), colors4, 'stats1');
+    chart2 = buildChart('chart2', getInitial5(), colors5, 'stats2');
+    updateResults();
+  });
+</script>
+
+</body>
+</html>
